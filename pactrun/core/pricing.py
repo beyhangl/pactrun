@@ -1,10 +1,10 @@
 """The one model price table, and how a model name and its usage are priced.
 
-USD per 1M tokens, standard tier, checked 2026-10-19 against:
+USD per 1M tokens, standard tier, checked 2026-12-02 against:
 
 - OpenAI: https://developers.openai.com/api/docs/pricing
 - Anthropic: https://platform.claude.com/docs/en/about-claude/pricing
-- Google: https://ai.google.dev/gemini-api/docs/pricing
+- Google: https://aistudio.google.com/docs/pricing (moved from ai.google.dev)
 
 and cross-checked against litellm 1.82.6's price map. Cache prices are
 multipliers on the input price (see :class:`pactrun.core.usage.CacheRates`);
@@ -101,13 +101,14 @@ def _gemini(inp: float, out: float, read: float = 0.10, lc: tuple[float, float] 
 
 PRICES: dict[str, ModelPrice] = {
     # OpenAI. GPT-5.6+ bills cache writes at 1.25x; earlier models bill them as input.
+    "gpt-6.2-astra": _openai(8.00, 40.00, 0.05, 1.25, lc=(16.00, 60.00)),
+    "gpt-6.2-sol": _openai(2.00, 10.00, 0.05, 1.25, lc=(4.00, 15.00)),
     "gpt-6-astra": _openai(10.00, 50.00, 0.10, 1.25, lc=(20.00, 75.00)),
     "gpt-6.1-sol": _openai(2.00, 10.00, 0.05, 1.25, lc=(4.00, 15.00)),
+    "gpt-6.1-terra": _openai(1.00, 5.00, 0.05, 1.25, lc=(2.00, 7.50)),
     "gpt-6-sol": _openai(2.00, 10.00, 0.10, 1.25, lc=(4.00, 15.00)),
     "gpt-6-luna": _openai(0.10, 0.50, 0.10, 1.25, lc=(0.20, 0.75)),
-    # Shown on the page during a promotion "available at least through November
-    # 21, 2026"; the page states no other price.
-    "gpt-5.6-sol": _openai(4.00, 20.00, 0.10, 1.25, lc=(8.00, 30.00)),
+    "gpt-5.6-sol": _openai(5.00, 30.00, 0.10, 1.25, lc=(10.00, 45.00)),
     "gpt-5.6-terra": _openai(2.00, 12.00, 0.10, 1.25, lc=(4.00, 18.00)),
     "gpt-5.6-luna": _openai(0.20, 1.20, 0.10, 1.25, lc=(0.40, 1.80)),
     "gpt-5.5": _openai(5.00, 30.00, 0.10, lc=(10.00, 45.00)),
@@ -136,6 +137,8 @@ PRICES: dict[str, ModelPrice] = {
     "o3-mini": _openai(1.10, 4.40, 0.50),
     "o4-mini": _openai(1.10, 4.40, 0.25),
     # Anthropic. Cache writes 1.25x (5 minutes) / 2x (1 hour); reads 0.1x unless noted.
+    "claude-fable-5-2": _claude(8.00, 40.00, 0.025, fast=(16.00, 80.00)),
+    "claude-mythos-5-2": _claude(8.00, 40.00, 0.025, fast=(16.00, 80.00)),
     "claude-fable-5-1": _claude(10.00, 50.00, 0.025),
     "claude-mythos-5-1": _claude(10.00, 50.00, 0.025),
     "claude-fable-5": _claude(10.00, 50.00),
@@ -151,20 +154,25 @@ PRICES: dict[str, ModelPrice] = {
     "claude-sonnet-5-5": _claude(2.00, 10.00, 0.05),
     "claude-sonnet-5": _claude(2.00, 10.00),
     "claude-sonnet-4-6": _claude(3.00, 15.00),
-    "claude-sonnet-4-5": _claude(3.00, 15.00),
+    # Retired on Anthropic's platforms on 2026-11-30, still served on Bedrock.
+    "claude-sonnet-4-5": _claude(3.00, 15.00, retired=True),
     "claude-sonnet-4": _claude(3.00, 15.00, retired=True),
     # "For prompts over 100,000 tokens", counting cache reads and writes.
     "claude-haiku-5-5": _claude(0.10, 0.50, lc=LongContext(100_000, 0.50, 2.50)),
     "claude-haiku-4-5": _claude(1.00, 5.00),
     # Google. Context-cache reads 0.1x unless noted; long context is "> 200k".
-    # Rises to $4 / $20 (cache $0.20) on 2026-12-01.
-    "gemini-4-argon": _gemini(2.00, 10.00, 0.05),
+    "gemini-4-argon": _gemini(4.00, 20.00, 0.05),
+    "gemini-4-carbon": _gemini(4.00, 20.00, 0.05),
+    "gemini-4-neon": _gemini(3.00, 15.00, 0.05),
+    "gemini-4-hydrogen": _gemini(1.50, 7.50, 0.05),
     # Both rise to $1.50 / $7.50 (cache $0.15) on 2027-01-01.
     "gemini-3.8-flash": _gemini(0.75, 3.75),
     "gemini-3.6-flash": _gemini(0.75, 3.75),
     "gemini-3.5-flash-lite": _gemini(0.30, 2.50),
     "gemini-3.1-flash-lite": _gemini(0.25, 1.50),
     "gemini-3.1-pro-preview": _gemini(2.00, 12.00, lc=(4.00, 18.00)),
+    "gemini-3-flash-preview": _gemini(0.50, 3.00),
+    # Not on the pricing page any more (2026-12-02); last published prices kept.
     "gemini-2.5-pro": _gemini(1.25, 10.00, lc=(2.50, 15.00)),
     "gemini-2.5-flash": _gemini(0.30, 2.50),
     "gemini-2.5-flash-lite": _gemini(0.10, 0.40),

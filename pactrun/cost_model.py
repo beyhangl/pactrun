@@ -296,7 +296,7 @@ def cache_write_multiplier(model, messages=None, *, system=None, tools=None, cac
     Anthropic writes to the cache only when the request carries
     ``cache_control`` (top level or on a block), at 1.25x the input price for
     the default 5-minute TTL and 2x for ``ttl: "1h"`` (Anthropic pricing page,
-    checked 2026-10-19). Other providers cache automatically, so their
+    checked 2026-12-02). Other providers cache automatically, so their
     write multiplier from pactrun's table applies (OpenAI GPT-5.6+: 1.25x), or
     litellm's for a model the table lacks, or the provider ceiling's for an
     unknown model.
