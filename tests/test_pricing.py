@@ -75,14 +75,14 @@ def test_corrected_prices(model, expected):
         ("claude-sonnet-5-5", (2.00, 10.00)),
         ("claude-sonnet-5", (2.00, 10.00)),
         ("claude-haiku-5-5", (0.10, 0.50)),
-        ("gemini-4-argon", (2.00, 10.00)),
+        ("gemini-4-argon", (4.00, 20.00)),
         ("gemini-3.8-flash", (0.75, 3.75)),
         ("gemini-3.6-flash", (0.75, 3.75)),
         ("gemini-3.5-flash-lite", (0.30, 2.50)),
         ("gemini-3.1-flash-lite", (0.25, 1.50)),
         ("gemini-3.1-pro-preview", (2.00, 12.00)),
         ("gpt-5.5", (5.00, 30.00)),
-        ("gpt-5.6-sol", (4.00, 20.00)),
+        ("gpt-5.6-sol", (5.00, 30.00)),
         ("gpt-5.6-terra", (2.00, 12.00)),
         ("gpt-5.6-luna", (0.20, 1.20)),
         ("gpt-6-astra", (10.00, 50.00)),
@@ -116,7 +116,7 @@ def test_cache_rates_follow_the_pages():
     assert write("gpt-5.4") == pytest.approx(2.50)  # no write charge before GPT-5.6
     assert read("gpt-5.4-pro") == pytest.approx(30.00)  # no cached-input price
     assert read("o4-mini") == pytest.approx(0.275)
-    assert read("gemini-4-argon") == pytest.approx(0.10)
+    assert read("gemini-4-argon") == pytest.approx(0.20)
     assert read("gemini-2.5-flash-lite") == pytest.approx(0.01)
 
 
@@ -349,8 +349,9 @@ class TestUnknownModels:
 
     def test_ceilings(self):
         assert (pricing.ceiling("openai").input, pricing.ceiling("openai").output) == (150.00, 600.00)
-        assert (pricing.ceiling("anthropic").input, pricing.ceiling("anthropic").output) == (15.00, 75.00)
-        assert (pricing.ceiling("google").input, pricing.ceiling("google").output) == (4.00, 18.00)
+        # Fable 5.2 / Mythos 5.2 fast mode is the top Anthropic rate; Argon output the top Google one.
+        assert (pricing.ceiling("anthropic").input, pricing.ceiling("anthropic").output) == (16.00, 80.00)
+        assert (pricing.ceiling("google").input, pricing.ceiling("google").output) == (4.00, 20.00)
         assert pricing.ceiling(None) == pricing.ceiling("no-such-provider")
 
     def test_ceiling_is_at_least_every_known_model_of_its_provider(self):
@@ -371,7 +372,7 @@ class TestUnknownModels:
 
     def test_cache_reads_get_no_discount_at_the_ceiling(self):
         usd = _usd("claude-unknown-9", 1_000_000, 0, cache_read_tokens=1_000_000)
-        assert usd == pytest.approx(15.00)
+        assert usd == pytest.approx(16.00)
 
     def test_one_warning_per_model_name(self, caplog):
         with caplog.at_level(logging.WARNING, logger="pactrun"):
@@ -434,7 +435,7 @@ class TestUnknownModels:
 
         cost, tag = cm.actual_cost("claude-unknown-cost-model", 1_000_000, 0)
         assert tag == cm.HEURISTIC
-        assert cost == pytest.approx(15.00)
+        assert cost == pytest.approx(16.00)
         assert cm.cache_write_multiplier("gpt-9-unknown", [{"role": "user", "content": "x"}]) == 1.25
 
     def test_litellm_adapter_falls_back_to_table_when_litellm_cannot_price(self, monkeypatch):
@@ -499,3 +500,44 @@ class TestRegisterPrice:
     def test_bad_registration(self, restore_prices, args):
         with pytest.raises(ValueError):
             restore_prices.register_price(*args)
+
+
+# ---------------------------------------------------------------------------
+# Refresh checked 2026-12-02 against the providers' pricing pages
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "model, expected",
+    [
+        ("gpt-6.2-astra", (8.00, 40.00)),
+        ("gpt-6.2-sol", (2.00, 10.00)),
+        ("gpt-6.1-terra", (1.00, 5.00)),
+        ("claude-fable-5-2", (8.00, 40.00)),
+        ("claude-mythos-5-2", (8.00, 40.00)),
+        ("gemini-4-carbon", (4.00, 20.00)),
+        ("gemini-4-neon", (3.00, 15.00)),
+        ("gemini-4-hydrogen", (1.50, 7.50)),
+        ("gemini-3-flash-preview", (0.50, 3.00)),
+    ],
+)
+def test_models_added_2026_12(model, expected):
+    assert _rates(model) == pytest.approx(expected)
+
+
+def test_refresh_2026_12_cache_and_long_context():
+    def read(model):
+        return _usd(model, 10_000, 0, cache_read_tokens=10_000) * 100
+
+    assert read("gpt-6.2-astra") == pytest.approx(0.40)
+    assert read("claude-fable-5-2") == pytest.approx(0.20)
+    assert read("gemini-4-neon") == pytest.approx(0.15)
+    def price(model):
+        found = pricing.find(model)
+        assert found is not None
+        return found[1]
+
+    assert price("gpt-6.2-astra").rates(300_000) == (16.00, 60.00)
+    assert price("gpt-5.6-sol").rates(300_000) == (10.00, 45.00)
+    assert price("claude-fable-5-2").rates(10, fast=True) == (16.00, 80.00)
+    assert price("claude-sonnet-4-5").retired

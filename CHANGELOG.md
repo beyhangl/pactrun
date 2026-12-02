@@ -10,6 +10,20 @@ breaking changes can land in a minor release — they are always marked
 
 pactrun has not yet been published to PyPI; everything below is unreleased.
 
+### Price table refresh (2026-12-02)
+
+- `pactrun.core.pricing` checked again against the OpenAI, Anthropic and
+  Google pricing pages (the Google page moved to aistudio.google.com). Added
+  GPT-6.2 Astra and Sol, GPT-6.1 Terra, Claude Fable 5.2 and Mythos 5.2 (with
+  fast mode), and Gemini 4 Carbon, Neon and Hydrogen and 3 Flash Preview.
+  Changed: GPT-5.6 Sol's promotion ended ($5 / $30, long context $10 / $45),
+  and Gemini 4 Argon's scheduled rise took effect ($4 / $20, cache $0.20).
+  Claude Sonnet 4.5 is marked retired (2026-11-30, still on Bedrock).
+  Because Fable 5.2 fast mode ($16 / $80) is now the top Anthropic rate, an
+  unknown Claude model is priced at that ceiling. `gemini-2.5-pro` and
+  `gemini-2.5-flash` are no longer on Google's page and keep their last
+  published prices.
+
 ### Security
 
 - Model pricing under-counted, which lets spend pass `cost_under`. An
